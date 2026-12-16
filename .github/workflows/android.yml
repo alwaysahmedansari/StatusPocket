@@ -1,0 +1,54 @@
+name: Build StatusPocket
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPSTREAM_COMMIT: f2f0b4481addfc2e278fb8b95151648a0b036be2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Bootstrap tests
+        run: python3 tools/test_app.py
+      - name: Fetch pinned upstream
+        run: |
+          git init upstream
+          git -C upstream remote add origin https://github.com/ridhozahrann/StatusSaver.git
+          git -C upstream fetch --depth=1 origin "$UPSTREAM_COMMIT"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+      - name: Patch source
+        run: python3 tools/app_patch.py upstream
+      - name: Android SDK
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.1'
+      - name: Test, lint, build
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - name: Collect APK and source
+        run: |
+          mkdir -p dist
+          test -f upstream/app/build/outputs/apk/debug/app-debug.apk
+          cp upstream/app/build/outputs/apk/debug/app-debug.apk dist/StatusPocket-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify dist/StatusPocket-debug.apk
+          cp upstream/LICENSE dist/UPSTREAM-LICENSE.txt
+          tar -C upstream --exclude=.git --exclude=.gradle --exclude=build --exclude=local.properties -czf dist/StatusPocket-source.tar.gz .
+          (cd dist && sha256sum StatusPocket-debug.apk StatusPocket-source.tar.gz > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StatusPocket-debug-and-source
+          path: dist/
+          if-no-files-found: error
