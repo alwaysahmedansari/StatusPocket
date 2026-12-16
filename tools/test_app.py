@@ -31,7 +31,9 @@ class PatchTests(unittest.TestCase):
         self.assertNotIn('Color(0xFF006C51)', self.read(THEME))
     def test_settings_only_not_notification_collection(self):
         patch(self.root)
-        self.assertIn('Settings.ACTION_NOTIFICATION_SETTINGS', self.read(TOOLS))
+        self.assertIn('Settings.ACTION_APP_NOTIFICATION_SETTINGS', self.read(TOOLS))
+        self.assertIn('Settings.EXTRA_APP_PACKAGE', self.read(TOOLS))
+        self.assertNotIn('Settings.ACTION_NOTIFICATION_SETTINGS', self.read(TOOLS))
         self.assertNotIn('NotificationListenerService', self.read(TOOLS)+self.read(MANIFEST))
         self.assertNotIn('android.permission.INTERNET', self.read(MANIFEST))
         self.assertIn('android:allowBackup="false"', self.read(MANIFEST))

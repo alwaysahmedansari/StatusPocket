@@ -18,7 +18,7 @@ CARD = '''        OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = Round
                 Text(stringResource(R.string.pocket_history_desc), style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(onClick = {
                     try {
-                        pocketContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_SETTINGS))
+                        pocketContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,pocketContext.packageName))
                     } catch (_: android.content.ActivityNotFoundException) {
                         try {
                             pocketContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
